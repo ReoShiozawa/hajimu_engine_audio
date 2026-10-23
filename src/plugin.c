@@ -125,6 +125,8 @@ static HajimuPluginFunc funcs[] = {
     FN(SE長さ取得,   1, 1),
 };
 
+HAJIMU_PLUGIN_ABI_EXPORT()
+
 HAJIMU_PLUGIN_EXPORT HajimuPluginInfo* hajimu_plugin_init(void) {
     static HajimuPluginInfo info = {
         .name           = "engine_audio",
