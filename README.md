@@ -1,5 +1,13 @@
 # hajimu_engine_audio
 
+**v1.3.1** | クロスフェード時の音量、再生位置、マスター音量の整合性を修正。
+
+```sh
+hajimu pkg add engine_audio
+hajimu pkg audit
+```
+
+
 > **はじむ言語**向け BGM + SE オーディオプラグイン
 
 [miniaudio](https://miniaud.io/) をバックエンドに使用したシングルヘッダーオーディオエンジンです。  

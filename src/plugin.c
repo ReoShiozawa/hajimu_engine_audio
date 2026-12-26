@@ -131,7 +131,7 @@ HAJIMU_PLUGIN_ABI_EXPORT()
 HAJIMU_PLUGIN_EXPORT HajimuPluginInfo* hajimu_plugin_init(void) {
     static HajimuPluginInfo info = {
         .name           = "engine_audio",
-        .version        = "1.3.0",
+        .version        = "1.3.1",
         .author         = "Reo Shiozawa",
         .description    = "はじむ用オーディオエンジン (miniaudio BGM/SE/フェード/クロスフェード/パン/ピッチ/ループ)",
         .functions      = funcs,
