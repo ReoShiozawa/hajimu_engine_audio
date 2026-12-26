@@ -25,10 +25,8 @@ MINIAUDIO  = $(VENDOR_DIR)/miniaudio.h
 vendor: $(MINIAUDIO)
 
 $(MINIAUDIO):
-	@mkdir -p $(VENDOR_DIR)
-	@echo "  miniaudio.h をダウンロード中..."
-	curl -fsSL https://raw.githubusercontent.com/mackron/miniaudio/master/miniaudio.h -o $@
-	@echo "  ダウンロード完了: $@"
+	@echo "Restore the tracked vendor/miniaudio.h from the selected release." >&2
+	@exit 1
 .PHONY: all vendor clean install uninstall
 
 all: vendor $(OUTPUT)

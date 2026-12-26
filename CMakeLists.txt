@@ -38,3 +38,13 @@ set_target_properties(engine_audio PROPERTIES
     PREFIX ""
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test_offline_mixer tests/test_offline_mixer.c )
+    target_include_directories(test_offline_mixer PRIVATE include vendor)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(test_offline_mixer PRIVATE m dl pthread)
+    endif()
+    add_test(NAME test_offline_mixer COMMAND test_offline_mixer)
+endif()

@@ -47,6 +47,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ReoShiozawa/hajimu
+          ref: 1d04364cf314e8d88e856e25c92fe0a898b299d8 # v1.5.2
           path: _hajimu
           sparse-checkout: include
 
@@ -54,12 +55,9 @@ jobs:
         shell: bash
         run: mkdir -p include && cp -r _hajimu/include/. include/
 
-      - name: miniaudio.h をダウンロード
+      - name: Versioned miniaudio header
         shell: bash
-        run: |
-          mkdir -p vendor
-          curl -fsSL https://raw.githubusercontent.com/mackron/miniaudio/master/miniaudio.h \
-            -o vendor/miniaudio.h
+        run: git ls-files --error-unmatch vendor/miniaudio.h >/dev/null
 
       # ── macOS / Linux ─────────────────────────────────
       - name: ビルド (macOS / Linux)
@@ -67,6 +65,7 @@ jobs:
         run: |
           cmake -B build -DHAJIMU_INCLUDE_DIR=$PWD/include -DCMAKE_BUILD_TYPE=Release
           cmake --build build
+          ctest --test-dir build --output-on-failure
 
       # ── Windows (MSYS2 MINGW64) ───────────────────────
       - name: MSYS2 セットアップ (Windows)
@@ -84,6 +83,7 @@ jobs:
           cmake -B build -DHAJIMU_INCLUDE_DIR="$PWD/include" \
             -DCMAKE_BUILD_TYPE=Release -G "MinGW Makefiles"
           cmake --build build
+          ctest --test-dir build --output-on-failure
 
       - name: アーティファクトをリネーム
         shell: bash

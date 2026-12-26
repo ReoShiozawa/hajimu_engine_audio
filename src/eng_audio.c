@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <math.h>
 
 /* ── 定数 ───────────────────────────────────────────────*/
 #define ENG_MAX_BGM  16
@@ -116,8 +117,11 @@ void eng_bgm_set_volume(ENG_Audio* a, ENG_SoundID id, float vol) {
 void eng_bgm_seek(ENG_Audio* a, ENG_SoundID id, float seconds) {
     SoundSlot* s = bgm_slot(a, id);
     if (!s) return;
-    ma_uint32 sr = ma_engine_get_sample_rate(&a->engine);
-    ma_sound_seek_to_pcm_frame(&s->sound, (ma_uint64)(seconds * sr));
+    ma_uint32 sr;
+    if (!isfinite(seconds) || seconds < 0 ||
+        ma_sound_get_data_format(&s->sound, NULL, NULL, &sr, NULL, 0) != MA_SUCCESS) return;
+    double frame = (double)seconds * sr;
+    if (frame < 0x1p64) ma_sound_seek_to_pcm_frame(&s->sound, (ma_uint64)frame);
 }
 float eng_bgm_position(ENG_Audio* a, ENG_SoundID id) {
     SoundSlot* s = bgm_slot(a, id);
@@ -198,16 +202,22 @@ void eng_audio_set_master_volume(ENG_Audio* a, float vol) {
     if (a) ma_engine_set_volume(&a->engine, vol);
 }
 float eng_audio_get_master_volume(ENG_Audio* a) {
-    /* miniaudio に getter がないため内部値を保持しない — 0を返す */
-    (void)a;
-    return 1.0f;
+    return a ? ma_engine_get_volume(&a->engine) : 1.0f;
 }
 
 /* ── フェード ────────────────────────────────────────────*/
+static bool fade_milliseconds(float seconds, ma_uint64 *ms) {
+    double value = (double)seconds * 1000.0;
+    /* Leave headroom for miniaudio's milliseconds × sample rate calculation. */
+    if (!isfinite(value) || value < 0 || value >= 0x1p64 / UINT32_MAX) return false;
+    *ms = (ma_uint64)value;
+    return true;
+}
 void eng_bgm_fade_in(ENG_Audio* a, ENG_SoundID id, float duration) {
     SoundSlot* s = bgm_slot(a, id);
     if (!s) return;
-    ma_uint64 ms = (ma_uint64)(duration * 1000.0f);
+    ma_uint64 ms;
+    if (!fade_milliseconds(duration, &ms)) return;
     ma_sound_set_fade_in_milliseconds(&s->sound, 0.0f, 1.0f, ms);
     ma_sound_start(&s->sound);
 }
@@ -215,7 +225,8 @@ void eng_bgm_fade_in(ENG_Audio* a, ENG_SoundID id, float duration) {
 void eng_bgm_fade_out(ENG_Audio* a, ENG_SoundID id, float duration) {
     SoundSlot* s = bgm_slot(a, id);
     if (!s) return;
-    ma_uint64 ms = (ma_uint64)(duration * 1000.0f);
+    ma_uint64 ms;
+    if (!fade_milliseconds(duration, &ms)) return;
     /* -1 は「現在の音量から」を意味する */
     ma_sound_set_fade_in_milliseconds(&s->sound, -1.0f, 0.0f, ms);
 }
@@ -223,13 +234,14 @@ void eng_bgm_fade_out(ENG_Audio* a, ENG_SoundID id, float duration) {
 void eng_bgm_crossfade(ENG_Audio* a, ENG_SoundID from_id, ENG_SoundID to_id, float duration) {
     SoundSlot* from = bgm_slot(a, from_id);
     SoundSlot* to   = bgm_slot(a, to_id);
-    ma_uint64 ms    = (ma_uint64)(duration * 1000.0f);
+    ma_uint64 ms;
+    if (!fade_milliseconds(duration, &ms)) return;
     if (from) {
         ma_sound_set_fade_in_milliseconds(&from->sound, -1.0f, 0.0f, ms);
     }
     if (to) {
         ma_sound_seek_to_pcm_frame(&to->sound, 0);
-        ma_sound_set_volume(&to->sound, 0.0f);
+        /* Fade gain is separate from the track volume set by the caller. */
         ma_sound_set_fade_in_milliseconds(&to->sound, 0.0f, 1.0f, ms);
         ma_sound_start(&to->sound);
     }
