@@ -5,6 +5,8 @@
  */
 #include "hajimu_plugin.h"
 #include <limits.h>
+#include <math.h>
+#include <stdlib.h>
 #include "eng_audio.h"
 
 static ENG_Audio* g_a = NULL;
@@ -18,6 +20,26 @@ static ENG_Audio* g_a = NULL;
 #define NUM(v)     hajimu_number((double)(v))
 #define BVAL(v)    hajimu_bool((bool)(v))
 #define NUL        hajimu_null()
+
+/* Return an independent PCM array. Importing the plugin does not initialize
+ * an audio device; this isolated operation does not touch global g_a. */
+static Value fn_通知PCM(int argc, Value* args) {
+    float samples[ENG_UI_CLICK_MAX_FRAMES];
+    if (argc!=3 || args[0].type!=VALUE_BOOL || args[1].type!=VALUE_NUMBER ||
+        args[2].type!=VALUE_NUMBER || !(args[1].number>=0 && args[1].number<=2) ||
+        floor(args[1].number)!=args[1].number) return NUL;
+    int n=eng_ui_click(args[0].boolean,(int)args[1].number,args[2].number,
+                       samples,ENG_UI_CLICK_MAX_FRAMES);
+    if (n<0) return NUL;
+    if (!n) return hajimu_array();
+    Value a={0};
+    a.type=VALUE_ARRAY;
+    Value *out=calloc((size_t)n,sizeof(*out));
+    if (!out) return NUL;
+    a.array.elements=out; a.array.capacity=n; a.array.length=n;
+    for (int i=0;i<n;i++) out[i]=NUM(samples[i]);
+    return a;
+}
 
 /* ── ライフサイクル ─────────────────────────────────────*/
 static Value fn_音声初期化(int argc, Value* args) {
@@ -86,6 +108,7 @@ static Value fn_音楽長さ取得(int argc, Value* args) { return NUM(eng_bgm_d
 
 static HajimuPluginFunc funcs[] = {
     /* ライフサイクル */
+    FN(通知PCM,3,3),
     FN(音声初期化, 0, 0),
     FN(音声終了,   0, 0),
     /* BGM */

@@ -281,3 +281,24 @@ void eng_bgm_set_pitch(ENG_Audio* a, ENG_SoundID id, float pitch) {
     SoundSlot* s = bgm_slot(a, id);
     if (s) ma_sound_set_pitch(&s->sound, pitch);
 }
+
+/* Non-musical, zero-ended, unpitched transient. Output is caller-owned memory;
+ * no audio context is needed and nothing ever reaches a system device here.
+ * Adjacent opposite-polarity samples remove DC exactly for each envelope pair. */
+int eng_ui_click(bool enabled, int kind, double gain, float *pcm, size_t capacity) {
+    static const unsigned int count[] = {384, 672, 960};
+    if (kind < 0 || kind > 2 || !isfinite(gain) || gain < 0.0 || gain > 0.25) return -1;
+    if (!enabled || gain == 0.0) return 0;
+    unsigned int n = count[kind];
+    if (!pcm || capacity < n) return -1;
+    uint32_t noise = UINT32_C(0x6d2b79f5) + (uint32_t)kind;
+    for (unsigned int i=0; i<n; i+=2) {
+        noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5;
+        const double t = (double)i/(double)(n-2);
+        const double envelope = 4.0*t*(1.0-t);
+        const double bipolar = 2.0*((double)(noise >> 8)/16777215.0)-1.0;
+        pcm[i]=(float)(gain*envelope*bipolar);
+        pcm[i+1]=-pcm[i];
+    }
+    return (int)n;
+}

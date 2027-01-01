@@ -1,0 +1,57 @@
+// テキスト・読み上げ用の通知は常に返す。音からしか得られない情報をつくらない。
+// enableはデフォルト偽。画面表示で承諾を得てから呼出側が明示的に有効化する。
+function notice_defaults():
+    return {"enable":false,"gain":.1,"quietMS":750}
+end
+function notice_timestamp(n):
+    return (typeof(n)=="整数" or typeof(n)=="数値") and n>=0 and n<=9007199254740991 and n==floor(n)
+end
+function prepare_notice(P,settings,last_cue_ms,now_ms,kind,label):
+    if typeof(label)!="文字列" or length(label)<1 or length(label)>240 or (kind!="info" and kind!="complete" and kind!="warning") then
+        return {"ok":false,"reason":"invalid-notice"}
+    end
+    var live="polite"
+    if kind=="warning" then
+        live="assertive"
+    end
+    var base={"ok":true,"text":label,"live":live,"kind":kind,"sampleRate":48000,"pcm":[],"emitted":false,"lastCueMS":last_cue_ms,"reason":"off"}
+    // 不正な設定や逆行する時刻は音だけ無効にする。文章を消さない。
+    if typeof(settings)!="辞書" or typeof(settings["enable"])!="真偽" or not notice_timestamp(now_ms) or (last_cue_ms!=null and (not notice_timestamp(last_cue_ms) or now_ms<last_cue_ms)) then
+        base["reason"]="invalid-policy"
+        return base
+    end
+    var gain=settings["gain"]
+    var quiet=settings["quietMS"]
+    if (typeof(gain)!="数値" and typeof(gain)!="整数") or not (gain>=0 and gain<=.25) or not notice_timestamp(quiet) or quiet<250 or quiet>60000 then
+        base["reason"]="invalid-policy"
+        return base
+    end
+    if not settings["enable"] or gain==0 then
+        return base
+    end
+    if last_cue_ms!=null and now_ms-last_cue_ms<quiet then
+        base["reason"]="rate-limited"
+        return base
+    end
+    var id=0
+    if kind=="complete" then
+        id=1
+    end
+    if kind=="warning" then
+        id=2
+    end
+    if typeof(P)!="辞書" or P["通知PCM"]==null then
+        base["reason"]="unavailable"
+        return base
+    end
+    var pcm=P["通知PCM"](true,id,gain)
+    if pcm==null or length(pcm)==0 then
+        base["reason"]="unavailable"
+        return base
+    end
+    base["reason"]="buffer-ready"
+    base["lastCueMS"]=now_ms
+    base["emitted"]=true
+    base["pcm"]=pcm
+    return base
+end

@@ -128,3 +128,16 @@ SE再生(効果音)
 
 MIT License — Copyright (c) 2026 Reo Shiozawa  
 miniaudio: MIT/Public Domain — Copyright (c) David Reid
+
+### 音を必須にしないUI通知（任意）
+
+`ui_notices.jp` の `notice_defaults()` は既定で消音です。
+`prepare_notice(P, settings, lastCueMS, nowMS, "info"|"complete"|"warning", label)`
+は、設定にかかわらず表示文と読み上げ優先度（`live`）を返します。アプリ側で利用者が
+有効化したときだけ、短い無音程のクリックをメモリ内に用意します。連続イベントは
+既定750msの間、音だけまとめます。呼び出し間で返された `lastCueMS` を引き継いでください。
+
+PCMは48kHzモノラル、イベント別に8/14/20ms。音量はこのバッファ内だけの
+0～0.25です。調整してもシステム音量・ミキサー音量を変えず、デバイスを開かず、
+ファイルに書かず、自動再生もしません。通知用の音声プラグインがないときは
+`P=null` として、文章だけを表示できます。アプリの重要な判断を音だけで伝えないでください。
