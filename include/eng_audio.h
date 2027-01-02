@@ -8,6 +8,7 @@
  */
 #pragma once
 #include <stdint.h>
+#include <stddef.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -17,6 +18,12 @@ extern "C" {
 /* ── 型定義 ─────────────────────────────────────────────*/
 typedef struct ENG_Audio ENG_Audio;
 typedef uint32_t ENG_SoundID; /* 0 = 無効 */
+
+/* Optional UI feedback. A short unpitched click, mono 48 kHz; no device, engine,
+ * files, or change to system/master volume. 0 = disabled/zero gain, -1 = invalid.
+ * For enable=true provide capacity for 960 samples; gain is local, in [0, .25]. */
+#define ENG_UI_CLICK_MAX_FRAMES 960
+int eng_ui_click(bool enabled, int kind, double gain, float *pcm, size_t capacity);
 
 /* ── ライフサイクル ─────────────────────────────────────*/
 
